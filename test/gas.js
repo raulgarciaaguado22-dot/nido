@@ -7,7 +7,7 @@ module.exports = function (o) {
   class Reloj extends Date { constructor(...a) { a.length ? super(...a) : super(Date.now() + R.reloj); } static now() { return Date.now() + R.reloj; } }
   const Hoja = n => {
     const F = hojas[n], uf = () => { for (let i = F.length; i; i--) if ((F[i - 1] || []).some(x => x !== '' && x != null)) return i; return 0; };
-    return { getName: () => n, getLastRow: uf, getMaxRows: () => 1000, setFrozenRows() { }, insertRowBefore: r => F.splice(r - 1, 0, []), deleteRow: r => F.splice(r - 1, 1), deleteRows: (r, k) => F.splice(r - 1, k),
+    return { getName: () => n, getLastRow: uf, getMaxRows: () => 1000, getDataRange: () => ({ getFormulas: () => [['']] }), setFrozenRows() { }, insertRowBefore: r => F.splice(r - 1, 0, []), deleteRow: r => F.splice(r - 1, 1), deleteRows: (r, k) => F.splice(r - 1, k),
       getRange: (r, c, nr = 1, nc = 1) => { const G = { setNumberFormat: () => G, setFontWeight: () => G, setBackground: () => G,
         getValues: () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => { const v = (F[r - 1 + i] || [])[c - 1 + j]; return v === undefined ? '' : v; })),
         setValues: v => { if (v.length !== nr || v.some(f => f.length !== nc)) throw new Error('tamaño'); v.forEach((f, i) => { while (F.length < r + i) F.push([]); f.forEach((x, j) => { if (/^[=+@-]/.test(x)) throw new Error('FÓRMULA en la hoja: ' + x); F[r - 1 + i][c - 1 + j] = x; }); }); return G; },
@@ -28,7 +28,7 @@ module.exports = function (o) {
     UrlFetchApp: { fetch: (u, x) => { R.push.push({ u, x }); return { getResponseCode: () => o.push ? o.push(u) : 201 }; } },
     ScriptApp: { getProjectTriggers: () => R.activadores.slice(), deleteTrigger: t => R.activadores.splice(R.activadores.indexOf(t), 1), newTrigger: n => { const t = { n }, a = { timeBased: () => a, everyMinutes: () => a, forSpreadsheet: () => a, onEdit: () => a, create: () => R.activadores.push(t) }; return a; } } };
   vm.createContext(ctx);
-  const D = path.join(__dirname, '..'); [path.join(D, 'logica.js')].concat(['Codigo', 'Seguridad', 'Avisos'].map(n => path.join(D, 'servidor', n + '.gs'))).forEach(f => vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: f }));
+  const D = path.join(__dirname, '..'); [path.join(D, 'logica.js')].concat(['Codigo', 'Seguridad', 'Avisos', 'Prueba'].map(n => path.join(D, 'servidor', n + '.gs'))).forEach(f => vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: f }));
   R.api = (fn, token, ...args) => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ fn, token, args }) } }).t);
   R.g = ctx; R.crudo = t => JSON.parse(ctx.doPost({ postData: { contents: t } }).t);
   R.totp = sec => { let bits = ''; for (const c of sec) bits += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5, '0'); const k = Buffer.from(bits.match(/.{8}/g).map(x => parseInt(x, 2))), m = Buffer.alloc(8); m.writeBigUInt64BE(BigInt(Math.floor(Reloj.now() / 30000))); const h = crypto.createHmac('sha1', k).update(m).digest(), i = h[19] & 15; return String((h.readUInt32BE(i) & 0x7fffffff) % 1e6).padStart(6, '0'); };

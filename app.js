@@ -1,6 +1,6 @@
 /* Nido · la app. Todo lo que se pinta con innerHTML pasa por esc(). Los botones llevan data-a="acción|dato". */
 'use strict';
-var API = /^(localhost|127\.)/.test(location.hostname) ? '/api' : 'https://script.google.com/macros/s/__IMPLEMENTACION__/exec', VER = '1.0';
+var API = /^(localhost|127\.)/.test(location.hostname) ? '/api' : 'https://script.google.com/macros/s/AKfycbzjM_Q2XKgFnqFK5kgdPaMUWU8oJ3I61CoqHK9N68XJ08gM6HcXvgy0TcgaTbX7sIQw2g/exec', VER = '1.0';
 var $ = function (s, r) { return (r || document).querySelector(s); }, app = $('#app'), capa = $('#capa');
 var esc = function (s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
 var guardaL = function (k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { } }, leeL = function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
