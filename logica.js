@@ -92,6 +92,56 @@ function juntos(f, D, mapa, evs, de, a, min) {
   return { libres: o, sabe: A.sabe && B.sabe, faltan: (A.sabe ? '' : 'a') + (B.sabe ? '' : 'b') };
 }
 
+/* ── Tareas de casa ── cada una guarda cuándo toca (f), a quién (q) y cada cuánto (rep, cada).
+   fijo: siempre el mismo día de la semana o del mes. Si no, se cuenta desde el día en que se hace. */
+var CASA_INI = [   // [icono, tarea, zona, rep, cada, minutos, marcada de salida]
+  ['🛏️', 'Hacer la cama', 'Dormitorio', 'd', 1, 5, 1], ['🍽️', 'Fregar y recoger la cocina', 'Cocina', 'd', 1, 15, 1], ['🧽', 'Fregar el suelo', 'Toda la casa', 's', 1, 30, 1], ['🛁', 'Limpiar los baños', 'Baños', 's', 1, 40, 1],
+  ['🧹', 'Limpiar las habitaciones', 'Dormitorio', 's', 1, 40, 1], ['🛒', 'Ir a la compra', 'Fuera', 's', 1, 60, 1], ['🗑️', 'Bajar la basura', 'Cocina', 'd', 2, 5, 0], ['🧺', 'Poner la lavadora', 'Ropa', 'd', 3, 10, 0], ['👕', 'Doblar y guardar la ropa', 'Ropa', 'd', 3, 15, 0],
+  ['🌀', 'Pasar la aspiradora', 'Toda la casa', 'd', 3, 20, 0], ['✨', 'Quitar el polvo', 'Salón', 's', 1, 20, 0], ['👔', 'Planchar', 'Ropa', 's', 1, 40, 0], ['🛌', 'Cambiar las sábanas', 'Dormitorio', 's', 2, 15, 0], ['🧊', 'Limpiar la nevera', 'Cocina', 'm', 1, 30, 0], ['🪟', 'Limpiar los cristales', 'Toda la casa', 'm', 1, 45, 0], ['🔥', 'Limpiar el horno', 'Cocina', 'm', 2, 30, 0]
+];
+function otraP(q) { return q === 'a' ? 'b' : q === 'b' ? 'a' : 'ab'; }
+/** Cuándo vuelve a tocar si se hace el día `hoy`. '' si no se repite. */
+function tocaCasa(c, hoy) { return !c.rep ? '' : c.fijo ? siguiente(c, hoy) : vez({ f: hoy, rep: c.rep, cada: c.cada }, 1); }
+/** Lo que toca en casa entre dos días: [{c, f, q, tarde}]. Lo atrasado sale hoy. Las veces futuras se calculan desde la próxima. */
+function casaEntre(casa, de, a, hoy) {
+  var o = []; casa.forEach(function (c) {
+    if (!c.f) return; var base = c.f < hoy ? hoy : c.f, q = c.q || 'ab', f = base, k = 0;
+    while (f && f <= a && k < 400) {
+      if (f >= de) o.push({ c: c, f: f, q: q, tarde: k === 0 && c.f < hoy ? difDias(c.f, hoy) : 0 });
+      if (!c.rep) break; f = c.fijo ? siguiente({ f: c.f, rep: c.rep, cada: c.cada }, f) : vez({ f: base, rep: c.rep, cada: c.cada }, ++k); if (c.fijo) k++; if (c.alt) q = otraP(q);
+    }
+  });
+  return o.sort(function (x, y) { return x.f.localeCompare(y.f) || y.tarde - x.tarde || String(x.c.t).localeCompare(y.c.t); });
+}
+/** Minutos que cada uno tiene de verdad para la casa ese día, según su turno. Sin turno apuntado, un término medio. */
+function ratoCasa(q, f, D, mapa) {
+  var t = tipoTurno(D.tipos, mapa[q + f]), y = tipoTurno(D.tipos, mapa[q + masDias(f, -1)]); if (t && (t.id === 'V')) return 60;
+  var r = !t ? 60 : t.libre ? 120 : 35; if (y && !y.libre && y.de && mins(y.a) <= mins(y.de) && mins(y.a) > 0) r = Math.min(r, 25); return r;
+}
+/** Reparto de los próximos 7 días: mueve cada tarea no diaria al día en que mejor viene y se la da a quien va más descargado.
+    Devuelve [{id, f, q}] solo con lo que cambia. */
+function reparte(casa, D, hoy) {
+  var m = mapaTurnos(D.turnos), fin = masDias(hoy, 6), carga = { a: 0, b: 0 }, dia = {}, o = [], mete = function (q, f, min) { q.split('').forEach(function (k) { var x = min / q.length; carga[k] += x; dia[k + f] = (dia[k + f] || 0) + x; }); };
+  var mueve = casa.filter(function (c) { return c.f && c.f <= fin && !(c.rep === 'd' && (+c.cada || 1) < 3); }), quietas = casa.filter(function (c) { return mueve.indexOf(c) < 0; });
+  casaEntre(quietas, hoy, fin, hoy).forEach(function (v) { mete(v.q, v.f, +v.c.min || 15); });
+  mueve.sort(function (x, y) { return (+y.min || 15) - (+x.min || 15) || String(x.id).localeCompare(y.id); }).forEach(function (c) {
+    var min = +c.min || 15, mejor = null, base = c.f < hoy ? hoy : c.f, tope = c.f < hoy ? masDias(hoy, 2) : masDias(base, 2);
+    for (var f = c.fijo || base === hoy ? base : masDias(base, -2); f <= tope && f <= fin; f = masDias(f, 1)) {
+      if (f < hoy) continue; if (c.fijo && f !== base) break;
+      ['a', 'b'].forEach(function (q) { var libre = ratoCasa(q, f, D, m) - (dia[q + f] || 0), p = Math.max(0, min - libre) * 3 + (carga[q] - Math.min(carga.a, carga.b)) + (dia[q + f] || 0) * 0.4 + Math.abs(difDias(base, f)) * 6; if (!mejor || p < mejor.p - 0.001) mejor = { p: p, f: f, q: q }; });
+    }
+    if (!mejor) return; mete(mejor.q, mejor.f, min); if (mejor.f !== c.f || mejor.q !== c.q) o.push({ id: c.id, f: mejor.f, q: mejor.q });
+  });
+  return { cambios: o, carga: { a: Math.round(carga.a), b: Math.round(carga.b) } };
+}
+/* Puntos: un minuto, un punto. Lo hecho entre los dos se reparte a medias. */
+var NIVELES = [[0, 'Unas ramitas', '🪹'], [250, 'Nido de paja', '🌾'], [700, 'Cabaña', '🛖'], [1500, 'Casita', '🏠'], [3000, 'Hogar dulce hogar', '🏡'], [6000, 'Villa', '🏘️'], [12000, 'Palacio', '🏰']];
+function nivel(p) { var i = 0; while (NIVELES[i + 1] && p >= NIVELES[i + 1][0]) i++; return { n: i + 1, t: NIVELES[i][1], i: NIVELES[i][2], de: NIVELES[i][0], a: NIVELES[i + 1] ? NIVELES[i + 1][0] : 0 }; }
+/** Suma de lo hecho: {n: {a, b}, p: {a, b}} */
+function sumaHecho(L) { var r = { n: { a: 0, b: 0 }, p: { a: 0, b: 0 } }; L.forEach(function (x) { x.q.split('').forEach(function (k) { r.n[k] += 1 / x.q.length; r.p[k] += (+x.min || 10) / x.q.length; }); }); return r; }
+/** Días seguidos, hasta hoy, en los que habéis hecho algo. Hoy aún no cuenta en contra. */
+function racha(L, hoy) { var d = {}, n = 0, f = hoy; L.forEach(function (x) { d[x.f] = 1; }); if (!d[f]) f = masDias(f, -1); while (d[f]) { n++; f = masDias(f, -1); } return n; }
+
 /* ── Festivos: nacionales y de la Comunidad de Madrid. No incluye los locales ni los que cada año se trasladan al lunes ── */
 function pascua(a) {
   var g = a % 19, c = Math.floor(a / 100), h = (c - Math.floor(c / 4) - Math.floor((8 * c + 13) / 25) + 19 * g + 15) % 30,
@@ -282,4 +332,4 @@ function categoria(s) {
   for (var i = 0; i < R.length; i++) if (R[i][1].test(s)) return R[i][0];
   return 'otro';
 }
-if (typeof module !== 'undefined') module.exports = { entender: entender, veces: veces, eventosEntre: eventosEntre, siguiente: siguiente, juntos: juntos, ocupado: ocupado, mapaTurnos: mapaTurnos, avisosEntre: avisosEntre, momento: momento, festivo: festivo, masMeses: masMeses, masDias: masDias, diaSem: diaSem, TURNOS_INI: TURNOS_INI, fechaOk: fechaOk, pascua: pascua };
+if (typeof module !== 'undefined') module.exports = { entender: entender, veces: veces, eventosEntre: eventosEntre, siguiente: siguiente, juntos: juntos, ocupado: ocupado, mapaTurnos: mapaTurnos, avisosEntre: avisosEntre, momento: momento, festivo: festivo, masMeses: masMeses, masDias: masDias, diaSem: diaSem, TURNOS_INI: TURNOS_INI, fechaOk: fechaOk, pascua: pascua, casaEntre: casaEntre, tocaCasa: tocaCasa, reparte: reparte, racha: racha, nivel: nivel, sumaHecho: sumaHecho };

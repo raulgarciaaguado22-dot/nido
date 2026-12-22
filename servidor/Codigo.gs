@@ -11,7 +11,9 @@ var T_ = {
   tareas: { hoja: 'TAREAS', c: [['id', 'Id', 'id'], ['t', 'Tarea', 't160!'], ['f', 'Fecha', 'f'], ['h', 'Hora', 'h'], ['q', 'De quién', 'q'], ['c', 'Categoría', 'c'], ['n', 'Notas', 't2000'], ['pr', 'Importante', 'b'],
     ['rep', 'Repite', 'r'], ['cada', 'Cada', 'n'], ['hasta', 'Repite hasta', 'f'], ['alt', 'Se turnan', 'b'], ['ok', 'Hecha el', 'f'], ['okq', 'La hizo', 'q1'], ['pv', 'Solo yo', 'b']] },
   compra: { hoja: 'LISTAS', c: [['id', 'Id', 'id'], ['t', 'Qué', 't120!'], ['l', 'Lista', 't40!'], ['ok', 'Cogido el', 'f'], ['n', 'Nota', 't200']] },
-  notas: { hoja: 'NOTAS', c: [['id', 'Id', 'id'], ['t', 'Título', 't120!'], ['n', 'Texto', 't8000'], ['fij', 'Fijada', 'b'], ['pv', 'Solo yo', 'b']] }
+  notas: { hoja: 'NOTAS', c: [['id', 'Id', 'id'], ['t', 'Título', 't120!'], ['n', 'Texto', 't8000'], ['fij', 'Fijada', 'b'], ['pv', 'Solo yo', 'b']] },
+  casa: { hoja: 'CASA', c: [['id', 'Id', 'id'], ['t', 'Tarea de casa', 't80!'], ['i', 'Icono', 't12'], ['z', 'Zona', 't30'], ['f', 'Toca el', 'f'], ['q', 'A quién', 'q'], ['rep', 'Repite', 'r'], ['cada', 'Cada', 'n'], ['fijo', 'Día fijo', 'b'], ['alt', 'Se turnan', 'b'], ['min', 'Minutos', 'm'], ['n', 'Notas', 't500']] },
+  logros: { hoja: 'HECHO', c: [['id', 'Id', 'id'], ['t', 'Qué', 't160!'], ['i', 'Icono', 't12'], ['f', 'Día', 'f!'], ['q', 'Quién', 'q'], ['min', 'Puntos', 'm'], ['de', 'De la tarea', 'id'], ['af', 'Tocaba el', 'f'], ['aq', 'Le tocaba a', 'q'], ['ap', 'Aplauso', 'b']] }
 };
 var FIN_ = [['por', 'Creado por'], ['mod', 'Modificado'], ['modq', 'Modificado por'], ['v', 'Versión'], ['bor', 'Borrado']];
 var H_TURNOS = 'TURNOS', H_AJUSTES = 'AJUSTES', H_REG = 'REGISTRO', H_COPIAS = 'COPIAS';
@@ -84,6 +86,7 @@ function valor_(regla, v, nombre) {
   if (regla === 'c') return Object.prototype.hasOwnProperty.call(CATS, s) ? s : mal();
   if (regla === 'r') return /^[dsma]$/.test(s) ? s : mal();
   if (regla === 'n') return /^\d{1,2}$/.test(s) && +s > 0 ? s : mal();
+  if (regla === 'm') return /^\d{1,3}$/.test(s) && +s > 0 && +s <= 240 ? s : mal();
   if (regla === 'b') return s === '1' || s === 'true' ? '1' : '';
   if (regla === 'e') return /^(pa|pb|si|no)$/.test(s) ? s : mal();                       // pa / pb: falta que conteste esa persona
   if (regla === 'fs') { var L = s.split(','); return L.length < 400 && L.every(fechaOk) ? s : mal(); }
@@ -100,16 +103,16 @@ function leerTurnos_() { return filas_(hoja_(H_TURNOS, ['Fecha', 'Persona', 'Tur
 function nombres_() { return pj_('NOMBRES', { a: 'Persona 1', b: 'Persona 2' }); }
 function tipos_() { return pj_('TIPOS', TURNOS_INI); }
 function todo_() {
-  var D = { turnos: leerTurnos_(), tipos: tipos_(), nombres: nombres_(), rev: rev_() };
+  var D = { turnos: leerTurnos_(), tipos: tipos_(), nombres: nombres_(), rev: rev_(), meses: pj_('MESES', { hasta: '', m: {} }), premio: pj_('PREMIO', null) };
   Object.keys(T_).forEach(function (t) { D[t] = tabla_(t); }); return D;
 }
 /** Lo que puede ver cada uno: lo privado del otro llega como «Ocupado», sin título, notas ni lugar. */
 function visto_(D, yo) {
-  var o = { turnos: D.turnos, tipos: D.tipos, nombres: D.nombres, rev: D.rev, yo: yo, hoy: hoy_(), prefs: prefsDe_(yo) };
+  var o = { turnos: D.turnos, tipos: D.tipos, nombres: D.nombres, rev: D.rev, yo: yo, hoy: hoy_(), prefs: prefsDe_(yo), meses: D.meses.m, premio: D.premio };
   Object.keys(T_).forEach(function (t) {
     o[t] = [];
     D[t].forEach(function (x) {
-      if (x.bor) return;
+      if (x.bor || (t === 'logros' && x.f <= D.meses.hasta)) return;
       if (x.pv && x.por !== yo) {
         if (t === 'eventos' && x.est !== 'no') o[t].push({ id: x.id, t: 'Ocupado', f: x.f, ff: x.ff, h: x.h, hf: x.hf, q: x.por, c: 'otro', rep: x.rep, cada: x.cada, hasta: x.hasta, quitar: x.quitar, pv: '1', por: x.por, tapado: 1 });
         return;
@@ -142,6 +145,7 @@ function guardar_(yo, token, cambios) {
       var i = H.ids[n.id], antes = null;
       if (i !== undefined) {
         antes = {}; k.forEach(function (x, j) { antes[x] = leido_(H.f[i][j]); });
+        if (antes.bor && !c.x.v && !c.x.bor) c.x.v = antes.v;                                   // vuelve de la papelera (tarea marcada, desmarcada y marcada otra vez)
         if (antes.pv && antes.por !== yo) falla_('Eso es privado de la otra persona');
         if (String(c.x.v || 0) !== String(antes.v || 0)) { var igual = T_[c.t].c.every(function (d) { return (antes[d[0]] || '') === (n[d[0]] || ''); }) && !!antes.bor === !!c.x.bor; if (!igual) { hechos.push({ t: c.t, choque: 1, x: limpiaVacios_(antes) }); return; } }   // reintento idéntico: no es choque
       }
@@ -198,7 +202,8 @@ function ajustes_(yo, token, a) {
     Object.keys(usados).forEach(function (u) { if (!vis[u]) falla_('El turno «' + u + '» está puesto en el calendario: no se puede quitar'); });
     pjPon_('TIPOS', L);
   }
-  subeRev_(); return { ok: true, tipos: tipos_(), nombres: nombres_(), rev: rev_() };
+  if (a.premio !== undefined) { if (a.premio === null) P_().deleteProperty('PREMIO'); else { var pt = limpio_(a.premio.t, 60), pp = +a.premio.p, pd = +a.premio.de; if (!pt || !(pp >= 50 && pp <= 20000) || !(pd >= 0 && pd < 1e7)) falla_('Pon un premio y entre 50 y 20.000 puntos'); pjPon_('PREMIO', { t: pt, p: Math.round(pp), de: Math.round(pd) }); } }
+  subeRev_(); return { ok: true, premio: pj_('PREMIO', null), tipos: tipos_(), nombres: nombres_(), rev: rev_() };
 }
 /* Preferencias de cada uno: avisos y tema */
 var PREFS_INI_ = { dia: '08:00', noche: '21:30', semana: '19:00', otro: '1', descanso: '1', correo: '' };

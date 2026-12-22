@@ -55,14 +55,17 @@ function resumen_(k, q, D, hoy) {
   if (suyo) L.push(N[o] + ': ' + suyo);
   ev.slice(0, 5).forEach(function (v) { L.push(CATS[v.e.c || 'otro'].i + ' ' + (v.e.h && v.f === f ? v.e.h + ' ' : '') + v.e.t + (v.e.q === o ? ' (' + N[o] + ')' : '')); });
   if (ta.length) L.push('☑️ ' + ta.slice(0, 3).map(function (t) { return t.t; }).join(', ') + (ta.length > 3 ? ' y ' + (ta.length - 3) + ' más' : ''));
+  var ca = casaEntre(D.casa, f, f, hoy).filter(function (v) { return v.q !== o; });
+  if (ca.length) L.push('🧹 ' + ca.slice(0, 4).map(function (v) { return v.c.t; }).join(', ') + (ca.length > 4 ? ' y ' + (ca.length - 4) + ' más' : ''));
   if (at.length) L.push('⚠️ Sin hacer: ' + at.slice(0, 3).map(function (t) { return t.t; }).join(', ') + (at.length > 3 ? ' y ' + (at.length - 3) + ' más' : ''));
-  if (k === 'noche' && !ev.length && !ta.length && !at.length && !mio) return null;
+  if (k === 'noche' && !ev.length && !ta.length && !at.length && !ca.length && !mio) return null;
   return { t: (k === 'noche' ? '🌙 Mañana' : '☀️ Hoy') + (mio ? ': ' + mio : ''), b: L.join('\n') || 'Nada apuntado', v: k === 'noche' ? 'd:' + f : 'hoy' };
 }
 
 /* ── Lo que hace el otro ── */
 function novedad_(t, n, antes, yo) {
-  if (n.pv || (antes && antes.pv)) return null; var N = nombres_(), o = yo === 'a' ? 'b' : 'a', cuando = n.f ? ' · ' + fechaCorta(n.f, hoy_()) + (n.h ? ' ' + n.h : '') : '', v = t === 'eventos' ? 'e:' + n.id + ':' + n.f : 'tareas';
+  if (n.pv || (antes && antes.pv) || t === 'casa') return null; var N = nombres_(), o = yo === 'a' ? 'b' : 'a', cuando = n.f ? ' · ' + fechaCorta(n.f, hoy_()) + (n.h ? ' ' + n.h : '') : '', v = t === 'eventos' ? 'e:' + n.id + ':' + n.f : 'tareas';
+  if (t === 'logros') return n.ap && !n.bor && (!antes || !antes.ap) && n.q !== yo ? { t: '👏 ' + N[yo] + ' te aplaude', b: 'Por: ' + n.t, v: 'casa' } : null;
   if (t === 'eventos') {
     if (n.bor) return antes && !antes.bor ? { t: '🗑️ ' + n.t, b: N[yo] + ' lo ha quitado' + cuando, v: 'd:' + n.f } : null;
     if (n.est === 'p' + o && (!antes || antes.est !== n.est)) return { t: '💡 ' + N[yo] + ' propone: ' + n.t, b: 'Dile si puedes' + cuando, v: v };
@@ -85,9 +88,13 @@ function avisarOtro_() { enviaCola_(); return { ok: true }; }
 /* ── Copia de seguridad diaria dentro de la propia hoja (7 días) y vaciado de la papelera ── */
 function copia_(D) {
   con_(function () {
-    var h = hoja_(H_COPIAS, ['Día', 'Parte', 'Datos']), hoy = hoy_(), tope = masDias(hoy, -7), viejas = filas_(h, 3).filter(function (f) { var d = leido_(f[0]); return d > tope && d !== hoy; }), s = JSON.stringify({ eventos: D.eventos, tareas: D.tareas, compra: D.compra, notas: D.notas, turnos: D.turnos }), n = [];
+    var h = hoja_(H_COPIAS, ['Día', 'Parte', 'Datos']), hoy = hoy_(), tope = masDias(hoy, -7), viejas = filas_(h, 3).filter(function (f) { var d = leido_(f[0]); return d > tope && d !== hoy; }), s = JSON.stringify({ eventos: D.eventos, tareas: D.tareas, compra: D.compra, notas: D.notas, casa: D.casa, logros: D.logros, meses: D.meses, turnos: D.turnos }), n = [];
     for (var i = 0; i * 45000 < s.length; i++) n.push([hoy, String(i + 1), s.substr(i * 45000, 45000)]);
     var L = n.concat(viejas), u = h.getLastRow(); pon_(h, 2, L); if (u > L.length + 1) h.getRange(L.length + 2, 1, u - L.length - 1, 3).clearContent();
+    // lo hecho hace más de dos meses se queda resumido por meses: primero el resumen, después se borran las filas (si se corta, no se cuenta dos veces)
+    var M = pj_('MESES', { hasta: '', m: {} }), corte = masDias(hoy, -62), viejos = D.logros.filter(function (x) { return !x.bor && x.f <= corte && x.f > M.hasta; });
+    if (corte > M.hasta) { viejos.forEach(function (x) { var k = x.f.slice(0, 7), s = sumaHecho([x]), v = M.m[k] || [0, 0, 0, 0]; M.m[k] = [v[0] + s.n.a, v[1] + s.p.a, v[2] + s.n.b, v[3] + s.p.b]; }); M.hasta = corte; pjPon_('MESES', M); }
+    var hl = hojaT_('logros'), jf = campos_('logros').indexOf('f'), FL = filas_(hl, jf + 1); for (var z = FL.length - 1; z >= 0; z--) if (leido_(FL[z][jf]) && leido_(FL[z][jf]) <= M.hasta) hl.deleteRow(z + 2);
     var lim = masDias(hoy, -PAPELERA_DIAS);
     Object.keys(T_).forEach(function (t) {
       var H = hojaT_(t), k = campos_(t), ib = k.indexOf('bor'), io = k.indexOf('ok'), F = filas_(H, k.length);
