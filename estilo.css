@@ -115,3 +115,4 @@ html.fija,html.fija body{overflow:hidden}
 @media (max-width:899px) and (orientation:landscape){.cab{padding-top:calc(var(--st) + 8px)}.cab h1{font-size:26px}#app.den{max-width:860px}.barra{height:54px}.mas{width:54px;height:54px}.pie{bottom:calc(max(var(--sb),8px))}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}.gira{animation-duration:1.2s!important}}
 @media (prefers-reduced-transparency:reduce){:root{--flota:#f6f8ff;--hoja:#f3f6ff;--v:#fff}:root[data-tema=noche]{--flota:#262d52;--hoja:#161b34;--v:#1c2344}}
+.fuera{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;min-height:0;padding:0}

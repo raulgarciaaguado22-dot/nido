@@ -14,6 +14,7 @@ si('petición rota', G.crudo('{').ok === false); si('petición enorme', /grande/
 G.reloj += 31000; let r = api('entrar', '', 'ana', CL[0]); si('pide código', r.pedirCodigo && !r.token);
 let c = G.totp(U.a.sec); r = api('entrar', '', 'ANA', CL[0], c); si('entra', r.token); si('código gastado', !api('entrar', '', 'ana', CL[0], c).token);
 si('clave mala = usuario inexistente', api('entrar', '', 'ana', 'mal').error === api('entrar', '', 'nadie', 'mal').error);
+['Ana', ' ana ', 'ÁNA', 'Ana García López', 'ana@example.com', 'Anabel', 'Berto', ''].forEach((n, i) => si('nombre «' + n + '»', G.g.quienEs_(n, { a: 'Ana', b: 'Berto' }) === 'aaaaxxbx'[i]));
 G.reloj += 36e5 * 2; for (let i = 0; i < 6; i++) r = api('entrar', '', 'berto', 'mala' + i); si('bloqueo', /Demasiados/.test(r.error)); G.reloj += 31000;
 si('bloqueado aunque acierte', /Demasiados/.test(api('entrar', '', 'berto', CL[1], G.totp(U.b.sec)).error)); si('el bloqueo de uno no afecta al otro', api('entrar', '', 'ana', CL[0], G.totp(U.a.sec)).token);
 si('las sesiones caducan sin uso', api('datos', a).caducada); G.reloj += 16 * 6e4;

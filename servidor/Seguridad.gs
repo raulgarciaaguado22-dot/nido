@@ -55,15 +55,18 @@ function intento_(k, info) {
     return '';
   });
 }
+/** 'a', 'b' o 'x' si no se reconoce. Vale con apellidos detrás: Safari a veces rellena el nombre completo. */
+function quienEs_(usuario, N) { var q = llano(limpio_(usuario, 80)), es = function (n) { n = llano(n); return q === n || q.indexOf(n + ' ') === 0; }, a = es(N.a), b = es(N.b); return a === b ? 'x' : a ? 'a' : 'b'; }
 function entrar_(usuario, clave, codigo, info) {
-  var N = nombres_(), q = llano(limpio_(usuario, 40)), k = q === llano(N.a) ? 'a' : q === llano(N.b) ? 'b' : 'x', u = k === 'x' ? null : cuenta_(k); info = limpio_(info, 160);
+  var N = nombres_(), k = quienEs_(usuario, N), u = k === 'x' ? null : cuenta_(k); info = limpio_(info, 160);
   if (intento_(k, info)) { apunta_('Acceso bloqueado ' + BLOQUEO_MIN + ' min por intentos fallidos', k === 'x' ? '' : k, info); if (u) avisarSeg_(k, 'Intentos fallidos', 'Alguien ha fallado varias veces al entrar en tu cuenta.'); falla_('Demasiados intentos. Espera ' + BLOQUEO_MIN + ' minutos' + (u ? ' o entra con Face ID.' : '.')); }
-  if (!u) { hashClave_(String(clave || '').slice(0, 200), 'nadie', RONDAS_HASH); Utilities.sleep(500); return { ok: false, error: 'Nombre o contraseña incorrectos' }; }
-  if (!claveOk_(u, clave)) { apunta_('Contraseña incorrecta', k, info); Utilities.sleep(500); return { ok: false, error: 'Nombre o contraseña incorrectos' }; }
+  if (!u) { hashClave_(String(clave || '').slice(0, 200), 'nadie', RONDAS_HASH); Utilities.sleep(500); return { ok: false, error: MAL_ENTRADA_ }; }
+  if (!claveOk_(u, clave)) { apunta_('Contraseña incorrecta', k, info); Utilities.sleep(500); return { ok: false, error: MAL_ENTRADA_ }; }
   if (!codigo) { descuenta_(k); return { ok: false, pedirCodigo: true }; }
   if (!gastaTotp_(k, codigo)) { apunta_('Código incorrecto', k, info); Utilities.sleep(500); return { ok: false, pedirCodigo: true, error: 'Ese código no es correcto o ya se ha usado' }; }
   C_().remove('int_' + k); return abre_(k, 'contraseña y código', info);
 }
+var MAL_ENTRADA_ = 'Nombre o contraseña incorrectos. El nombre es solo el de pila, sin correo.';
 function descuenta_(k) { var c = C_(), n = +(c.get('int_' + k) || 0); if (n > 0) c.put('int_' + k, String(n - 1), 3600); }
 
 /* ── Código de 6 dígitos (TOTP, RFC 6238) ── */
