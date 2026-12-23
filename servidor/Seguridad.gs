@@ -106,11 +106,12 @@ function altaFin_(codigo, totp, info) {
 }
 
 /* ── Llaves de acceso (WebAuthn) ── la clave privada no sale del iPhone o del Mac; aquí solo está la pública */
-function reto_() { var r = aB64_(azar_(32)); C_().put('r_' + r, '1', 300); return { ok: true, reto: r, rp: RP }; }
+function reto_() { var r = aB64_(azar_(32)); C_().put('r_' + r, '1', 300); return { ok: true, reto: r, rp: dominio_(SITIOS[1]) }; }
+function dominio_(o) { return o.replace(/^https?:\/\/|:\d+$/g, ''); }
 function cliente_(cd, tipo) {
   var b = deB64_(limpio_(cd, 4000)), o = JSON.parse(Utilities.newBlob(conSigno_(b)).getDataAsString('UTF-8')), k = 'r_' + limpio_(o.challenge, 100), c = C_();
-  if (o.type !== tipo || o.origin !== WEB || !c.get(k)) falla_('Ha caducado. Prueba otra vez.');
-  c.remove(k); return b;
+  if (o.type !== tipo || SITIOS.indexOf(o.origin) < 0 || !c.get(k)) falla_('Ha caducado. Prueba otra vez.');
+  c.remove(k); b.sitio = dominio_(o.origin); return b;
 }
 var SPKI_ = [48, 89, 48, 19, 6, 7, 42, 134, 72, 206, 61, 2, 1, 6, 8, 42, 134, 72, 206, 61, 3, 1, 7, 3, 66, 0];
 function llaveAlta_(yo, token, x, clave) {
@@ -128,7 +129,7 @@ function entrarLlave_(x, info) {
   if (!L) no();
   var cd = cliente_(x.cd, 'webauthn.get'), ad = deB64_(limpio_(x.ad, 2000)), ok = false;
   // el dominio correcto (32 bytes), la persona presente (1) y verificada con la cara o la huella (4)
-  if (ad.length < 37 || hex_(ad.slice(0, 32)) !== huella_(RP) || (ad[32] & 5) !== 5) no();
+  if (ad.length < 37 || hex_(ad.slice(0, 32)) !== huella_(cd.sitio) || (ad[32] & 5) !== 5) no();
   try { ok = firmaOk_(ad.concat(sha_(cd)), der_(deB64_(limpio_(x.firma, 300))), p256Punto_(deB64_(L.pk))); } catch (e) { }
   if (!ok) { apunta_('Face ID no válido', q, info); no(); }
   return abre_(q, 'Face ID (' + L.n + ')', info);

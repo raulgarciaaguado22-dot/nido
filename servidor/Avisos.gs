@@ -162,7 +162,7 @@ function avisoClave_() {
 }
 function vapid_(url) {
   var K = avisoClave_(), t = function (o) { return aB64_(utf8_(JSON.stringify(o))); };
-  var m = t({ typ: 'JWT', alg: 'ES256' }) + '.' + t({ aud: url.match(/^https:\/\/[^\/]+/)[0], exp: Math.floor(Date.now() / 1000) + 43200, sub: 'https://raulgarciaaguado22-dot.github.io/nido/' });
+  var m = t({ typ: 'JWT', alg: 'ES256' }) + '.' + t({ aud: url.match(/^https:\/\/[^\/]+/)[0], exp: Math.floor(Date.now() / 1000) + 43200, sub: APP });
   return 'vapid t=' + m + '.' + aB64_(firmar_(utf8_(m), deB64_(K.priv))) + ', k=' + K.pub;
 }
 // Bytes 0-255 ↔ los bytes con signo de Apps Script, base64 para web y números grandes

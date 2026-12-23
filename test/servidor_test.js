@@ -31,7 +31,7 @@ const firma = (op) => { op = op || {}; const reto = op.reto || api('reto').reto,
 for (let i = 0; i < 4; i++) si('entra con Face ID', api('entrarLlave', '', firma()).token);
 const buena = firma(); api('entrarLlave', '', buena); si('Face ID no se puede repetir', !api('entrarLlave', '', buena).token);
 si('otra clave', !api('entrarLlave', '', firma({ k: crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey })).token); si('firma tocada', !api('entrarLlave', '', firma({ rota: 1 })).token);
-si('otra web', !api('entrarLlave', '', firma({ o: 'https://malo.example' })).token); si('otro dominio', !api('entrarLlave', '', firma({ rp: 'malo.example' })).token); si('sin cara', !api('entrarLlave', '', firma({ fl: 1 })).token);
+si('dirección nueva', !!api('entrarLlave', '', firma({ o: 'https://nido-casa.github.io', rp: 'nido-casa.github.io' })).token); si('direcciones mezcladas', !api('entrarLlave', '', firma({ o: 'https://nido-casa.github.io' })).token); si('direcciones mezcladas al revés', !api('entrarLlave', '', firma({ rp: 'nido-casa.github.io' })).token); si('otra web', !api('entrarLlave', '', firma({ o: 'https://malo.example' })).token); si('otro dominio', !api('entrarLlave', '', firma({ rp: 'malo.example' })).token); si('sin cara', !api('entrarLlave', '', firma({ fl: 1 })).token);
 si('reto inventado', !api('entrarLlave', '', firma({ reto: u64(crypto.randomBytes(32)) })).token); si('tipo cambiado', !api('entrarLlave', '', firma({ tipo: 'webauthn.create' })).token);
 G.reloj += 20 * 6e4; si('añadir Face ID en una sesión vieja pide contraseña', api('llaveAlta', A, { id: lid, pk: 'x', cd: 'x' }).pedirClave);
 // ── guardar y validar ──

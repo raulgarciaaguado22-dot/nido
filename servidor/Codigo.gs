@@ -1,7 +1,9 @@
 /* Nido · servidor (Apps Script). Agenda compartida de dos personas.
    Datos: una hoja de Google privada. Reglas comunes: Logica.gs (idéntico a logica.js de la app).
    Aquí no hay claves, contraseñas ni nombres: están en las propiedades del script. */
-var TZ = 'Europe/Madrid', WEB = 'https://raulgarciaaguado22-dot.github.io', APP = WEB + '/nido/', RP = 'raulgarciaaguado22-dot.github.io';
+var TZ = 'Europe/Madrid', APP = 'https://nido-casa.github.io/nido/',
+  // Direcciones desde las que vale entrar con Face ID. La segunda es la antigua: se quita cuando los dos usen la nueva.
+  SITIOS = ['https://nido-casa.github.io', 'https://raulgarciaaguado22-dot.github.io'];
 var SESION_MIN = 60, SESION_MAX_H = 12, MAX_FALLOS = 5, BLOQUEO_MIN = 15, RONDAS_HASH = 1500, PAPELERA_DIAS = 30;
 
 /* ── Tablas ── cada campo: [clave, título en la hoja, regla] */
