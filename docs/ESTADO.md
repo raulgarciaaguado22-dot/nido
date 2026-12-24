@@ -2,6 +2,8 @@
 
 - Servidor: versión 5 (24/12/2026).
 - Versión 3.0: planner, cerebro con asistente, biblioteca, jardín, concentración, estilo de cada uno y panel de casa.
+- 3.1: Hoy empieza con las fichas (documento `panel-a|b`; el panel de casa es `panel-ab`), entrada nueva y nido con dos pájaros (`dibujo.js`, iconos con `python3 tools/iconos.py`).
+- **Tamaños:** todo sale de `--u` (1px en móvil y tableta; menos en ordenador, según el ancho). Medidas nuevas: `calc(var(--u)*N)`. Nada de `zoom`: descoloca el arrastre.
 - Dirección publicada desde `nido-casa/nido` (copia de este repositorio). `SITIOS` en `servidor/Codigo.gs` acepta la nueva y la antigua para Face ID.
 - Al publicar: servidor primero si cambió, push aquí y después «Sync fork» en `nido-casa/nido`.
 - **Pendiente:** cuando `b` también use la dirección nueva, quitar la antigua de `SITIOS`, usar la nueva en `reto_` y retirar la web antigua.
