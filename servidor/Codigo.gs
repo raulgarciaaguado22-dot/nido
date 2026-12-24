@@ -21,7 +21,7 @@ var T_ = {
 };
 var FIN_ = [['por', 'Creado por'], ['mod', 'Modificado'], ['modq', 'Modificado por'], ['v', 'Versión'], ['bor', 'Borrado']];
 // Portadas: solo una foto propia (foto:id) o las webs de donde salen al buscar un título.
-var IMG_ = /^(foto:[a-z0-9-]{8,40}|https:\/\/((is\d-ssl|a\d+)\.mzstatic\.com|covers\.openlibrary\.org|books\.google\.com)\/[\w\-.\/?=&%:;,+~]{1,400})$/;
+var IMG_ = /^(foto:[a-z0-9-]{8,40}|https:\/\/((is\d-ssl|a\d+)\.mzstatic\.com|covers\.openlibrary\.org|books\.google\.com|(?:upload|thumb)\.wikimedia\.org|static\.tvmaze\.com)\/[\w\-.\/?=&%:;,+~]{1,400})$/;
 var H_TURNOS = 'TURNOS', H_AJUSTES = 'AJUSTES', H_REG = 'REGISTRO', H_COPIAS = 'COPIAS';
 /** Claves de cada columna en el orden REAL de la hoja, por su título. Si falta alguna (versión nueva), la añade a la derecha; las que no conoce quedan en ''. */
 function campos_(t) {
@@ -285,13 +285,23 @@ function fotos_(yo, token, ids) {
 }
 function fotoQuita_(yo, token, id) { return con_(function () { var h = hoja_(H_FOTOS, F_CAB_), L = filas_(h, 2); for (var i = L.length - 1; i >= 0; i--) if (leido_(L[i][0]) === String(id) && leido_(L[i][1]) === yo) h.deleteRow(i + 2); return { ok: true }; }); }
 
-/* ── Buscar portadas ── iTunes (libros y pelis) y Open Library. Solo sale el título que se busca. */
+/* ── Buscar portadas ── Apple Books, Open Library, TVmaze y Wikipedia. Solo sale el título que se busca. */
 function buscaObra_(yo, token, k, q) {
   q = limpio_(q, 90); if (q.length < 2) return { ok: true, L: [] }; k = k === 'peli' || k === 'serie' ? k : 'libro'; var ck = 'ob_' + huella_(k + llano(q)).slice(0, 40), g = C_().get(ck); if (g) return JSON.parse(g);
-  var it = 'https://itunes.apple.com/search?country=es&limit=12&term=' + encodeURIComponent(q) + (k === 'libro' ? '&media=ebook' : k === 'peli' ? '&media=movie' : '&media=tvShow&entity=tvSeason'), L = [], pide = function (u) { try { var r = UrlFetchApp.fetch(u, { muteHttpExceptions: true }); return r.getResponseCode() === 200 ? JSON.parse(r.getContentText()) : {}; } catch (e) { return {}; } };
-  (pide(it).results || []).forEach(function (x) { L.push({ t: limpio_(x.trackName || x.collectionName, 160), au: limpio_(x.artistName, 120), img: String(x.artworkUrl100 || '').replace(/\/\d+x\d+bb\./, '/400x600bb.'), gen: limpio_(x.primaryGenreName || (x.genres || [])[0], 60), a: String(x.releaseDate || '').slice(0, 4) }); });
+  var L = [], pide = function (u) { try { var r = UrlFetchApp.fetch(u, { muteHttpExceptions: true }); return r.getResponseCode() === 200 ? JSON.parse(r.getContentText()) : {}; } catch (e) { return {}; } };
+  if (k === 'libro') (pide('https://itunes.apple.com/search?country=es&limit=12&media=ebook&term=' + encodeURIComponent(q)).results || []).forEach(function (x) { L.push({ t: limpio_(x.trackName || x.collectionName, 160), au: limpio_(x.artistName, 120), img: String(x.artworkUrl100 || '').replace(/\/\d+x\d+bb\./, '/400x600bb.'), gen: limpio_(x.primaryGenreName || (x.genres || [])[0], 60), a: String(x.releaseDate || '').slice(0, 4) }); });
+  if (k === 'serie') [].concat(pide('https://api.tvmaze.com/search/shows?q=' + encodeURIComponent(q))).slice(0, 8).forEach(function (x) { x = x.show || {}; L.push({ t: limpio_(x.name, 160), au: limpio_((x.network || x.webChannel || {}).name, 120), img: String((x.image || {}).medium || ''), gen: limpio_((x.genres || [])[0], 60), a: String(x.premiered || '').slice(0, 4) }); });
+  if (k === 'peli' || L.length < 4 && k === 'serie') wiki_(q, k, pide).forEach(function (x) { if (!L.some(function (y) { return llano(y.t) === llano(x.t); })) L.push(x); });
   if (k === 'libro' && L.length < 6) (pide('https://openlibrary.org/search.json?limit=10&fields=title,author_name,cover_i,number_of_pages_median,first_publish_year&q=' + encodeURIComponent(q)).docs || []).forEach(function (x) { L.push({ t: limpio_(x.title, 160), au: limpio_((x.author_name || [])[0], 120), img: x.cover_i ? 'https://covers.openlibrary.org/b/id/' + (+x.cover_i) + '-L.jpg' : '', pagt: +x.number_of_pages_median || '', a: String(x.first_publish_year || '') }); });
   L = L.filter(function (x) { return x.t; }).map(function (x) { if (!IMG_.test(x.img)) x.img = ''; return x; }).slice(0, 14); var o = { ok: true, L: L }; if (L.length) C_().put(ck, JSON.stringify(o), 21600); return o;
+}
+
+/** Pelis y series en Wikipedia: título y director en español, y el cartel de la versión inglesa, que es donde están. */
+function wiki_(q, k, pide) {
+  var u = 'wikipedia.org/w/api.php?action=query&format=json&', o = pide('https://es.' + u + 'generator=search&gsrlimit=10&prop=description%7Clanglinks&lllang=en&lllimit=20&gsrsearch=' + encodeURIComponent(q + (k === 'peli' ? ' película' : ' serie de televisión'))), P = (o.query || {}).pages || {}, en = function (p) { return p.langlinks ? p.langlinks[0]['*'] : ''; }, I = {};
+  P = Object.keys(P).map(function (i) { return P[i]; }).filter(function (p) { return k === 'peli' ? /^(película|film|cortometraje|documental|largometraje)/i.test(p.description || '') : /^((próxima|mini)?\s*serie|telenovela|miniserie|programa)/i.test(p.description || ''); }).sort(function (a, b) { return a.index - b.index; });
+  var T = P.map(en).filter(String); if (T.length) { var e = pide('https://en.' + u + 'prop=pageimages&piprop=thumbnail&pithumbsize=400&pilicense=any&pilimit=20&titles=' + encodeURIComponent(T.join('|'))), Q = (e.query || {}).pages || {}; Object.keys(Q).forEach(function (i) { I[Q[i].title] = Q[i].thumbnail ? String(Q[i].thumbnail.source).split('?')[0] : ''; }); }
+  return P.map(function (p) { var d = p.description || ''; return { t: limpio_(p.title.replace(/\s*\((película|serie|miniserie)[^)]*\)$/i, ''), 160), au: limpio_((d.match(/dirigid[ao] por (.+)$/) || [])[1], 120), img: I[en(p)] || '', a: (d.match(/\b(19|20)\d\d\b/) || [''])[0] }; });
 }
 
 /* ── Asistente con Claude (opcional) ── la clave la pone una persona desde Ajustes y no vuelve a salir del servidor */
