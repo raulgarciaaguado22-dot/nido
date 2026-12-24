@@ -128,6 +128,38 @@ function entraVista(d) {
   if (lib) return lib.animate([{ transform: 'perspective(2200px) rotateY(' + (d > 0 ? 16 : -16) + 'deg) translateX(' + d * 26 + 'px)', opacity: .2, transformOrigin: d > 0 ? '0 50%' : '100% 50%' }, { transform: 'perspective(2200px) rotateY(0) translateX(0)', opacity: 1, transformOrigin: d > 0 ? '0 50%' : '100% 50%' }], { duration: 420, easing: SUAVE });
   m.animate([{ opacity: 0, transform: 'translate3d(' + d * 34 + 'px,0,0)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: SUAVE });
 }
+/* ── Deslizar entre pestañas (iPhone) ── la página de al lado va pegada al dedo, y al soltar sigue con la misma velocidad.
+   Lo que ya se mueve de lado (filas de botones, baldas, el mes) manda mientras pueda moverse; desde el borde de la pantalla siempre cambia de pestaña. */
+var telM = matchMedia('(max-width:699px),(max-height:499px) and (pointer:coarse)'), pg = null;
+function pagAl(dir) {
+  var i = ord(S.tab) + dir, t = PLANAS[i] && PLANAS[i][0]; if (!t) return null; var v = document.createElement('div'), de = S.tab; if (t === 'cal' && !S.dia) S.dia = hoy();
+  S.tab = t; try { v.innerHTML = '<main>' + VISTAS[t]() + '</main>'; } finally { S.tab = de; }
+  v.className = 'vec den s-' + t; v.setAttribute('aria-hidden', 'true'); v.inert = true; v.style.transform = 'translate3d(' + dir * 100 + '%,0,0)'; document.body.insertBefore(v, $('#nav')); v.querySelectorAll('[data-y]').forEach(function (e) { e.scrollTop = +e.dataset.y; }); fotosPide(); return { t: t, el: v };
+}
+var grI = function (t) { return ancho.matches ? ord(t) : GRUPOS.indexOf(grupo(t)); };
+function pagMueve(x) {
+  var w = innerWidth, d = x < 0 ? 1 : -1; if (pg.dir !== d) { if (pg.v) pg.v.el.remove(); pg.dir = d; pg.v = pagAl(d); } if (!pg.v) x = Math.sign(x) * w * .28 * (1 - 1 / (Math.abs(x) / w * 1.6 + 1));   // en la primera y la última cede un poco, como una goma
+  pg.dx = x; app.style.transform = 'translate3d(' + x + 'px,0,0)'; if (pg.v) pg.v.el.style.transform = 'translate3d(' + (x + d * w) + 'px,0,0)'; var l = $('.lente'), a = grI(S.tab); if (l) l.style.setProperty('--i', pg.v ? a + (grI(pg.v.t) - a) * Math.min(1, Math.abs(x) / w) : a);
+}
+function pagSuelta(si) {
+  var p = pg, w = innerWidth, va = si && p.v && (Math.abs(p.dx) > w * .38 || p.vel * -p.dir > .35) && !(p.vel * -p.dir < -.2), fin = va ? -p.dir * w : 0, l = $('.lente'), falta = Math.abs(fin - p.dx), ms = quietoM.matches ? 1 : Math.max(170, Math.min(380, falta / Math.max(.9, Math.abs(p.vel)) * 1.5)), op = { duration: ms, easing: SUAVE, fill: 'forwards' }; p.sue = 1;
+  p.an = [app.animate([{ transform: 'translate3d(' + p.dx + 'px,0,0)' }, { transform: 'translate3d(' + fin + 'px,0,0)' }], op)]; if (p.v) p.an.push(p.v.el.animate([{ transform: 'translate3d(' + (p.dx + p.dir * w) + 'px,0,0)' }, { transform: 'translate3d(' + (fin + p.dir * w) + 'px,0,0)' }], op));
+  if (va) { S.tab = p.v.t; var g = grupo(S.tab); if (ultG[g[0]]) ultG[g[0]] = S.tab; S.enc = false; } l.classList.remove('sigue'); l.style.setProperty('--i', grI(S.tab)); navPinta(); p.fin = function () { if (pg !== p) return; pg = null; clearTimeout(p.tt); S.arrastra = 0; if (va) { S.luego = 0; pinta(0); } p.an.forEach(function (a) { a.cancel(); }); app.style.transform = ''; app.classList.remove('va'); if (p.v) p.v.el.remove(); if (S.luego) { S.luego = 0; pinta(1); } };
+  p.an[0].onfinish = p.fin; p.tt = setTimeout(p.fin, ms + 250);
+}
+document.addEventListener('touchstart', function (e) {
+  if (pg && pg.sue) pg.fin(); else if (pg) { if (pg.va) pagSuelta(0); else pg = null; return; } if (!S.D || H || PE || S.panel || S.arrastra || !telM.matches || e.touches.length !== 1 || e.target.closest('#nav,#capa,#musica,input,textarea,select,[data-peg]')) return;
+  var t = e.touches[0], b = t.clientX < 26 || t.clientX > innerWidth - 26; if (!b && e.target.closest('#tira,.s-cal .mes,.s-cal .dia7')) return; pg = { x: t.clientX, y: t.clientY, o: b ? null : e.target, L: [[e.timeStamp, t.clientX]], vel: 0 };
+  if (!e.target.isConnected) { e.target.addEventListener('touchmove', pagSigue, { passive: false }); e.target.addEventListener('touchend', pagFin); e.target.addEventListener('touchcancel', pagFin); }   // al encadenar dos gestos, lo que tocaste ya se ha vuelto a pintar
+}, { passive: true });
+var pagSigue = function (e) {
+  if (!pg || pg.sue) return; if (e.touches.length !== 1 || arr && arr.va || S.arrastra && !pg.va) { if (pg.va) pagSuelta(0); else pg = null; return; } var t = e.touches[0], dx = t.clientX - pg.x, dy = t.clientY - pg.y;
+  if (!pg.va) { if (Math.hypot(dx, dy) < 9) return; if (Math.abs(dx) < Math.abs(dy) * 1.3 || !e.cancelable) { pg = null; return; } for (var n = pg.o; n && n !== app; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(n).overflowX) && (dx < 0 ? n.scrollLeft < n.scrollWidth - n.clientWidth - 2 : n.scrollLeft > 2)) { pg = null; return; } if (arr) { clearTimeout(arr.tl); arr = null; } des = null; pg.va = 1; pg.x += Math.sign(dx) * 9; dx = t.clientX - pg.x; S.arrastra = 1; if (document.activeElement) document.activeElement.blur(); app.classList.add('va'); var l = $('.lente'); if (l) l.classList.add('sigue'); }
+  e.preventDefault(); pg.L.push([e.timeStamp, t.clientX]); while (pg.L.length > 2 && e.timeStamp - pg.L[0][0] > 90) pg.L.shift(); pg.nx = dx; if (!pg.raf) pg.raf = requestAnimationFrame(function () { if (!pg || pg.sue) return; pg.raf = 0; pagMueve(pg.nx); });
+};
+var pagFin = function (e) { if (!pg || pg.sue) return; if (!pg.va) { pg = null; return; } if (pg.raf) cancelAnimationFrame(pg.raf); pagMueve(pg.nx || 0); var a = pg.L[0], z = pg.L[pg.L.length - 1]; pg.vel = z[0] > a[0] && e.timeStamp - z[0] < 80 ? (z[1] - a[1]) / (z[0] - a[0]) : 0; ARRT = Date.now(); pagSuelta(e.type === 'touchend'); };
+document.addEventListener('touchmove', pagSigue, { passive: false }); document.addEventListener('touchend', pagFin); document.addEventListener('touchcancel', pagFin);
+
 /** La ventana que se cierra sale por donde entró, en una copia que no estorba. */
 function hojaSale() { var h = $('.hoja', capa); if (!h || quietoM.matches) return; var c = h.cloneNode(true), t = h.firstElementChild.style.transform; c.classList.add('sale', 'q'); c.setAttribute('aria-hidden', 'true'); c.querySelectorAll('[id],[data-foto],[data-foco]').forEach(function (e) { e.removeAttribute('id'); e.removeAttribute('data-foco'); }); c.querySelectorAll('[data-a]').forEach(function (e) { e.removeAttribute('data-a'); }); c.querySelectorAll('iframe,audio').forEach(function (e) { e.remove(); }); document.body.appendChild(c); var w = innerWidth >= 900, d = c.firstElementChild; d.animate([{ transform: t || 'none', opacity: 1 }, { transform: w ? 'scale(.96)' : 'translateY(105%)', opacity: w ? 0 : 1 }], { duration: w ? 160 : 260, easing: 'cubic-bezier(.4,0,.8,.4)' }); c.animate([{ backgroundColor: getComputedStyle(h).backgroundColor }, { backgroundColor: 'transparent' }], { duration: 240 }).onfinish = function () { c.remove(); }; setTimeout(function () { c.remove(); }, 500); }
 // una portada que no carga deja ver el título en su sitio, no un icono roto
