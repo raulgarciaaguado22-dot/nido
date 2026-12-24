@@ -152,6 +152,7 @@ function restablecerA() { invitaciones_(['a']); }
 function ponFuera() {
   con_(function () {
     var L = tipos_(), re = /\bno\b.*\bcasa\b|\bfuera\b/, hay = L.filter(function (t) { return t.fuera || re.test(llano(t.n)); }), ids = {}; L.forEach(function (t) { ids[t.id] = 1; });
+    Logger.log('ANTES · ' + JSON.stringify(L));
     hay.forEach(function (t) { t.libre = true; t.fuera = true; delete t.de; delete t.a; });
     if (!hay.length) { var id = ['F', 'NC', 'X', 'FC'].filter(function (i) { return !ids[i]; })[0]; L.push({ id: id, n: 'No estaré en casa', libre: true, fuera: true, c: '#FF3B30' }); }
     pjPon_('TIPOS', L); subeRev_(); Logger.log('TIPOS · ' + L.map(function (t) { return t.id + ' ' + t.n + ' ' + t.c + (t.fuera ? ' FUERA' : t.libre ? ' libre' : ' ' + t.de + '-' + t.a); }).join(' | '));
