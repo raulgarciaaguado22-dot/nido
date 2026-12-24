@@ -233,7 +233,7 @@ function ajustes_(yo, token, a) {
     var L = a.tipos.map(function (t) {
       var o = { id: limpio_(t && t.id, 3).toUpperCase(), n: limpio_(t && t.n, 20), c: /^#[0-9a-fA-F]{6}$/.test(t && t.c) ? t.c : '#8E8E93' };
       if (!/^[A-ZÑ0-9]{1,3}$/.test(o.id) || !o.n || Object.prototype.hasOwnProperty.call(vis, o.id)) falla_('Cada turno necesita nombre y unas letras distintas (máximo 3)'); vis[o.id] = 1;
-      if (t.libre) o.libre = true; else { if (!horaOk(String(t.de)) || !horaOk(String(t.a)) || t.de === t.a) falla_('Pon la hora de entrada y de salida de «' + o.n + '»'); o.de = t.de; o.a = t.a; }
+      if (t.libre) { o.libre = true; if (t.fuera) o.fuera = true; } else { if (!horaOk(String(t.de)) || !horaOk(String(t.a)) || t.de === t.a) falla_('Pon la hora de entrada y de salida de «' + o.n + '»'); o.de = t.de; o.a = t.a; }
       return o;
     });
     Object.keys(usados).forEach(function (u) { if (!vis[u]) falla_('El turno «' + u + '» está puesto en el calendario: no se puede quitar'); });
@@ -317,7 +317,7 @@ function ia_(yo, token, texto, conv) {
   var clave = P_().getProperty('IA_CLAVE'); if (!clave) falla_('El asistente con Claude no está conectado'); texto = limpio_(texto, 1500); if (!texto) falla_('Escribe algo');
   var hoy = hoy_(), u = pj_('IA_USO', { f: hoy, n: 0 }); if (u.f !== hoy) u = { f: hoy, n: 0 }; if (u.n >= IA_DIA_) falla_('Hoy ya habéis usado el asistente ' + IA_DIA_ + ' veces. Mañana sigue.'); u.n++; pjPon_('IA_USO', u);
   var D = visto_(todo_(), yo), N = D.nombres, o = yo === 'a' ? 'b' : 'a', fin = masDias(hoy, 45), q = function (x) { return x === 'ab' ? 'los dos' : N[x]; }, m = mapaTurnos(D.turnos), T = [];
-  for (var i = 0; i < 21; i++) { var f = masDias(hoy, i); T.push(f + ' ' + DIAS_[diaSem(f)].slice(0, 3) + ': ' + ['a', 'b'].map(function (k) { var t = tipoTurno(D.tipos, m[k + f]); return N[k] + ' ' + (t ? t.n + (t.libre ? '' : ' ' + t.de + '-' + t.a) : '?'); }).join(', ')); }
+  for (var i = 0; i < 21; i++) { var f = masDias(hoy, i); T.push(f + ' ' + DIAS_[diaSem(f)].slice(0, 3) + ': ' + ['a', 'b'].map(function (k) { var t = tipoTurno(D.tipos, m[k + f]); return N[k] + ' ' + (t ? t.n + (t.fuera ? ' (libre, pero no está en casa)' : t.libre ? '' : ' ' + t.de + '-' + t.a) : '?'); }).join(', ')); }
   var ctx = ['Turnos:\n' + T.join('\n'), 'Eventos:\n' + eventosEntre(D.eventos.filter(function (e) { return e.est !== 'no'; }), hoy, fin).slice(0, 60).map(function (v) { return v.f + ' ' + (v.e.h || 'todo el día') + ' ' + v.e.t + ' (' + q(v.e.q) + (v.e.l ? ', ' + v.e.l : '') + ')'; }).join('\n'),
     'Tareas pendientes:\n' + D.tareas.filter(function (t) { return !t.ok; }).slice(0, 50).map(function (t) { return (t.f || 'sin fecha') + ' ' + t.t + ' (' + q(t.q) + ')'; }).join('\n'), 'Casa, próximos 7 días:\n' + casaEntre(D.casa, hoy, masDias(hoy, 7), hoy).slice(0, 40).map(function (v) { return v.f + ' ' + v.c.t + ' (' + q(v.q) + ')'; }).join('\n'),
     'Compra: ' + D.compra.filter(function (c) { return !c.ok; }).slice(0, 60).map(function (c) { return c.t; }).join(', '), 'Notas:\n' + D.notas.slice(-80).map(function (n) { return '«' + n.t + '» ' + String(n.n || '').slice(0, 260); }).join('\n'), 'Libros y pelis de ' + N[yo] + ': ' + D.obras.filter(function (x) { return x.por === yo; }).slice(-60).map(function (x) { return x.t + ' [' + (x.est || '') + (x.nota ? ', ' + x.nota + '/5' : '') + ']'; }).join(', ')].join('\n\n');

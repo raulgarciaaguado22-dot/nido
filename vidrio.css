@@ -154,3 +154,4 @@ body:not(.cocina) .pgrid{--cols:4;--alto:clamp(124px,calc((100dvh - 108px)/4),17
 /* Deslizar entre pestañas: .vec es la página de al lado, pegada al dedo */
 .vec{position:fixed;inset:0;z-index:2;overflow:hidden;pointer-events:none;will-change:transform}#app.va{will-change:transform}.lente.sigue{transition:none!important}
 @media (max-width:699px),(max-height:499px) and (pointer:coarse){#app.den:not(.edi):not(.s-panel){touch-action:pan-y pinch-zoom;min-height:100dvh}}
+.tr.fue{background:repeating-linear-gradient(-45deg,var(--c) 0 10px,color-mix(in srgb,var(--c) 82%,#fff) 10px 20px)}

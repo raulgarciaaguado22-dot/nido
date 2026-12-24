@@ -1,7 +1,8 @@
 # Nido · estado (24/12/2026)
 
-- Servidor: versión 5 (24/12/2026).
+- Servidor: versión 6 (24/12/2026).
 - Versión 3.0: planner, cerebro con asistente, biblioteca, jardín, concentración, estilo de cada uno y panel de casa.
+- 3.3: tipos de turno con `fuera` (libre, pero no está en casa: no coinciden). `ponFuera` convierte el que ya usaban o añade uno.
 - 3.2: en el iPhone se cambia de pestaña deslizando (`pagAl`, `pagMueve`, `pagSuelta` en `vidrio.js`). La página de al lado es `.vec`; los estilos de `#app` se escriben con `:is(#app,.vec)`. Se quitó deslizar una fila para marcarla: chocaba.
 - 3.1: Hoy empieza con las fichas (documento `panel-a|b`; el panel de casa es `panel-ab`), entrada nueva y nido con dos pájaros (`dibujo.js`, iconos con `python3 tools/iconos.py`).
 - **Tamaños:** todo sale de `--u` (1px en móvil y tableta; menos en ordenador, según el ancho). Medidas nuevas: `calc(var(--u)*N)`. Nada de `zoom`: descoloca el arrastre.

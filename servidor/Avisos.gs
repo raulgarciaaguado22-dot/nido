@@ -45,7 +45,7 @@ function resumen_(k, q, D, hoy) {
   var m = mapaTurnos(D.turnos), o = q === 'a' ? 'b' : 'a', L = [], f = k === 'noche' ? masDias(hoy, 1) : hoy, N = D.nombres;
   if (k === 'semana') {
     var E = eventosEntre(D.eventos.filter(function (e) { return e.est !== 'no'; }), masDias(hoy, 1), masDias(hoy, 7)), T = D.tareas.filter(function (t) { return !t.ok && t.f && t.f <= masDias(hoy, 7) && t.q !== o; }), lib = [];
-    for (var i = 1; i < 8; i++) { var x = masDias(hoy, i), a = tipoTurno(D.tipos, m['a' + x]), b = tipoTurno(D.tipos, m['b' + x]); if (a && b && a.libre && b.libre) lib.push(DIAS_[diaSem(x)]); }
+    for (var i = 1; i < 8; i++) { var x = masDias(hoy, i), a = tipoTurno(D.tipos, m['a' + x]), b = tipoTurno(D.tipos, m['b' + x]); if (a && b && a.libre && b.libre && !a.fuera && !b.fuera) lib.push(DIAS_[diaSem(x)]); }
     if (lib.length) L.push('💚 Libráis los dos: ' + lib.join(', '));
     E.slice(0, 5).forEach(function (v) { L.push(CATS[v.e.c || 'otro'].i + ' ' + fechaCorta(v.f, hoy) + (v.e.h ? ' ' + v.e.h : '') + ' ' + v.e.t); }); if (E.length > 5) L.push('y ' + (E.length - 5) + ' más');
     if (T.length) L.push('☑️ ' + T.length + (T.length === 1 ? ' tarea' : ' tareas'));
@@ -148,6 +148,15 @@ function alEditar() { subeRev_(); }                                             
 /** Manda al correo del dueño los enlaces de alta de quien aún no tenga cuenta. */
 function invitar() { invitaciones_(['a', 'b'].filter(function (q) { return !cuenta_(q); })); }
 function restablecerA() { invitaciones_(['a']); }
+/** Una vez, desde el editor: el turno de «no estar en casa» que ya usabais pasa a ser libre y fuera de casa; si no hay, lo añade. */
+function ponFuera() {
+  con_(function () {
+    var L = tipos_(), re = /\bno\b.*\bcasa\b|\bfuera\b/, hay = L.filter(function (t) { return t.fuera || re.test(llano(t.n)); }), ids = {}; L.forEach(function (t) { ids[t.id] = 1; });
+    hay.forEach(function (t) { t.libre = true; t.fuera = true; delete t.de; delete t.a; });
+    if (!hay.length) { var id = ['F', 'NC', 'X', 'FC'].filter(function (i) { return !ids[i]; })[0]; L.push({ id: id, n: 'No estaré en casa', libre: true, fuera: true, c: '#FF3B30' }); }
+    pjPon_('TIPOS', L); subeRev_(); Logger.log('TIPOS · ' + L.map(function (t) { return t.id + ' ' + t.n + ' ' + t.c + (t.fuera ? ' FUERA' : t.libre ? ' libre' : ' ' + t.de + '-' + t.a); }).join(' | '));
+  });
+}
 function restablecerB() { invitaciones_(['b']); }
 function invitaciones_(qs) {
   var c = P_().getProperty('correo_dueno'), N = nombres_(); if (!qs.length || !c) { Logger.log('nada que enviar'); return; }

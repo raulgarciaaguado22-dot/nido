@@ -10,12 +10,12 @@ var CATS = {
   cumple: { n: 'Cumpleaños', i: '🎂', c: '#BF5AF2' }, vence: { n: 'Vencimientos', i: '⏳', c: '#FF453A' },
   otro: { n: 'Otros', i: '📌', c: '#8E8E93' }
 };
-// Turnos de partida. Se cambian en Ajustes › Turnos. libre: no se trabaja ese día.
+// Turnos de partida. Se cambian en Ajustes › Turnos. libre: no se trabaja ese día. fuera: libre, pero no está en casa (no coincidís).
 var TURNOS_INI = [
   { id: 'M', n: 'Mañana', de: '07:00', a: '15:00', c: '#FFB340' }, { id: 'T', n: 'Tarde', de: '15:00', a: '23:00', c: '#FF7A45' },
   { id: 'N', n: 'Noche', de: '22:00', a: '08:00', c: '#5E5CE6' }, { id: 'D', n: 'Día 12 h', de: '08:00', a: '20:00', c: '#E0A100' },
   { id: 'L', n: 'Libre', libre: true, c: '#34C759' }, { id: 'V', n: 'Vacaciones', libre: true, c: '#00C7BE' },
-  { id: 'P', n: 'Permiso', libre: true, c: '#64D2FF' }
+  { id: 'P', n: 'Permiso', libre: true, c: '#64D2FF' }, { id: 'F', n: 'No estaré en casa', libre: true, fuera: true, c: '#FF3B30' }
 ];
 
 function p2(n) { return (n < 10 ? '0' : '') + n; }
@@ -72,6 +72,7 @@ var DESCANSO_NOCHE = 14 * 60;    // saliente de noche: se cuenta descansando has
 /** Ratos ocupados de una persona ese día, en minutos [de, a, motivo]. sabe = false si no hay turno apuntado. */
 function ocupado(q, f, D, mapa, evs) {
   var o = [], hoy = tipoTurno(D.tipos, mapa[q + f]), ayer = tipoTurno(D.tipos, mapa[q + masDias(f, -1)]);
+  if (hoy && hoy.fuera) o.push([0, 1440, 'no estará en casa']);
   if (hoy && !hoy.libre && hoy.de) { var x = mins(hoy.de), y = mins(hoy.a); o.push([x, y <= x ? 1440 : y, 'Turno de ' + hoy.n.toLowerCase()]); }
   if (ayer && !ayer.libre && ayer.de && mins(ayer.a) <= mins(ayer.de) && mins(ayer.a) > 0) o.push([0, Math.max(mins(ayer.a), DESCANSO_NOCHE), 'Sale de noche']);
   evs.forEach(function (v) {
@@ -83,13 +84,13 @@ function ocupado(q, f, D, mapa, evs) {
     if (e.hf && v.f === v.ff && fin <= mins(e.h)) fin = 1440;                           // acaba pasada la medianoche
     o.push([de, v.ff === f ? fin : 1440, e.t]);
   });
-  return { r: o, sabe: !!hoy };
+  return { r: o, sabe: !!hoy, fuera: !!(hoy && hoy.fuera) };
 }
 /** Tramos en los que los dos están libres dentro de [de, a] minutos, de al menos `min`. */
 function juntos(f, D, mapa, evs, de, a, min) {
   var A = ocupado('a', f, D, mapa, evs), B = ocupado('b', f, D, mapa, evs), r = A.r.concat(B.r).sort(function (x, y) { return x[0] - y[0]; }), o = [], p = de;
   r.concat([[a, a]]).forEach(function (x) { if (Math.min(x[0], a) - p >= min) o.push([p, Math.min(x[0], a)]); p = Math.max(p, x[1]); });
-  return { libres: o, sabe: A.sabe && B.sabe, faltan: (A.sabe ? '' : 'a') + (B.sabe ? '' : 'b') };
+  return { libres: o, sabe: A.sabe && B.sabe || A.fuera || B.fuera, fuera: (A.fuera ? 'a' : '') + (B.fuera ? 'b' : ''), faltan: (A.sabe ? '' : 'a') + (B.sabe ? '' : 'b') };
 }
 
 /* ── Tareas de casa ── cada una guarda cuándo toca (f), a quién (q) y cada cuánto (rep, cada).
@@ -115,7 +116,7 @@ function casaEntre(casa, de, a, hoy) {
 }
 /** Minutos que cada uno tiene de verdad para la casa ese día, según su turno. Sin turno apuntado, un término medio. */
 function ratoCasa(q, f, D, mapa) {
-  var t = tipoTurno(D.tipos, mapa[q + f]), y = tipoTurno(D.tipos, mapa[q + masDias(f, -1)]); if (t && (t.id === 'V')) return 60;
+  var t = tipoTurno(D.tipos, mapa[q + f]), y = tipoTurno(D.tipos, mapa[q + masDias(f, -1)]); if (t && t.fuera) return 0; if (t && (t.id === 'V')) return 60;
   var r = !t ? 60 : t.libre ? 120 : 35; if (y && !y.libre && y.de && mins(y.a) <= mins(y.de) && mins(y.a) > 0) r = Math.min(r, 25); return r;
 }
 /** Reparto de los próximos 7 días: mueve cada tarea no diaria al día en que mejor viene y se la da a quien va más descargado.
@@ -230,6 +231,8 @@ function entender(frase, C) {
     if (tur) quitar(/(?:^|\s)(?:tengo |tiene |esta |estoy |cojo |coge )?(?:de )?(?:dia )?(?:libro|libra|libre|vacaciones|permiso)(?=\s|$)/);
   }
 
+  if (!tur && (m = tipos.filter(function (t) { return t.fuera; })[0]) && quitar(/(?:^|\s)(?:no\s+(?:(?:voy|va|vamos)\s+a\s+)?(?:estar|estare|estara|estaremos|estoy|esta|estamos|duermo|duerme|dormire|dormira)\s+(?:en\s+)?casa|(?:estoy|estare|esta|estara)\s+fuera(?:\s+de\s+casa)?|^fuera\s+de\s+casa)(?=\s|$)/)) tur = m;
+
   // repetición
   quitar(re('(?:todos los dias|cada dia|a diario|diariamente)'), function () { r.rep = 'd'; });
   if (!r.rep) quitar(re('cada ' + nLetra_ + ' (dia|semana|mes|año)(?:e?s)?'), function (x) { r.rep = { dia: 'd', semana: 's', mes: 'm', 'año': 'a' }[x[2]]; r.cada = Math.max(1, Math.round(num1_(x[1]))); });
@@ -304,7 +307,7 @@ function entender(frase, C) {
   if (tur) {
     var ds = r.f || C.hoy, fin = r.ff || ds, o = [];
     if (difDias(ds, fin) > 92) fin = masDias(ds, 92);
-    for (var d = ds; d <= fin; d = masDias(d, 1)) (r.q === 'ab' ? ['a', 'b'] : [r.q || (/(?:^|\s)(?:trabaja|curra|va|libra|tiene|esta|coge)(?=\s)/.test(llano(frase)) ? otro : C.yo)]).forEach(function (q) { o.push({ tabla: 'turnos', f: d, q: q, tipo: tur.id }); });
+    for (var d = ds; d <= fin; d = masDias(d, 1)) (r.q === 'ab' ? ['a', 'b'] : [r.q || (/(?:^|\s)(?:trabaja|curra|va|libra|tiene|esta|estara|duerme|dormira|coge)(?=\s)/.test(llano(frase)) ? otro : C.yo)]).forEach(function (q) { o.push({ tabla: 'turnos', f: d, q: q, tipo: tur.id }); });
     return o;
   }
 
