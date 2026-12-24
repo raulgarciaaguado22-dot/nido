@@ -39,10 +39,19 @@ function avisarSeg_(q, asunto, texto) {
 function sesionNueva_(q) { var t = Utilities.getUuid() + Utilities.getUuid().replace(/-/g, ''); C_().put('s_' + huella_(t), JSON.stringify({ q: q, g: cuenta_(q).gen, i: Date.now() }), SESION_MIN * 60); return t; }
 function sesionDatos_(t) { if (typeof t !== 'string' || t.length < 60 || t.length > 90) return null; var x = C_().get('s_' + huella_(t)); return x ? JSON.parse(x) : null; }
 function sesion_(t) {
+  if (typeof t === 'string' && t.slice(0, 2) === 'p_') return panelSesion_(t);
   var s = sesionDatos_(t); if (!s) return null; var u = cuenta_(s.q), k = 's_' + huella_(t);
   if (!u || u.gen !== s.g || Date.now() - s.i > SESION_MAX_H * 36e5) { C_().remove(k); return null; }
   C_().put(k, JSON.stringify(s), SESION_MIN * 60); return s.q;
 }
+/* ── Panel de cocina ── un dispositivo que se queda abierto. Su llave dura 180 días, solo sirve para lo común y se quita desde Ajustes. */
+function panelAlta_(yo, token, nombre) {
+  var t = 'p_' + Utilities.getUuid() + Utilities.getUuid().replace(/-/g, ''); nombre = limpio_(nombre, 30) || 'Panel';
+  con_(function () { var L = pj_('PANELES', []); if (L.length >= 5) falla_('Ya hay 5 paneles. Quita uno en Ajustes › Seguridad.'); L.push({ h: huella_(t), q: yo, n: nombre, c: hoy_(), id: huella_('id' + t).slice(0, 16) }); pjPon_('PANELES', L); });
+  apunta_('Panel de cocina activado: ' + nombre, yo, ''); avisarSeg_(yo, 'Panel activado', 'Un dispositivo se queda abierto como panel de cocina con lo común de los dos.'); return { ok: true, token: t };
+}
+function panelSesion_(t) { if (t.length < 60 || t.length > 90) return null; var h = huella_(t), hoy = hoy_(), r = null; pj_('PANELES', []).forEach(function (p) { if (iguales_(p.h, h) && difDias(p.c, hoy) <= 180 && cuenta_(p.q)) r = p.q; }); if (r) CASA_ = true; return r; }
+function panelQuita_(yo, token, id) { con_(function () { pjPon_('PANELES', pj_('PANELES', []).filter(function (p) { return p.id !== id; })); }); apunta_('Panel de cocina quitado', yo, ''); return { ok: true }; }
 function salir_(yo, token) { C_().remove('s_' + huella_(token)); return { ok: true }; }
 function abre_(q, como, info) { apunta_('Entrada · ' + como, q, info); return { ok: true, token: sesionNueva_(q), d: visto_(todo_(), q), llaves: (cuenta_(q).llaves || []).length }; }
 
@@ -147,7 +156,7 @@ function firmaOk_(m, rs, Q) {
 function exigeClave_(yo, clave) { if (intento_(yo)) falla_('Demasiados intentos. Espera ' + BLOQUEO_MIN + ' minutos.'); if (!claveOk_(cuenta_(yo), clave)) { Utilities.sleep(500); falla_('Contraseña incorrecta'); } C_().remove('int_' + yo); }
 function seguridad_(yo) {
   var n = nombres_()[yo], h = hoja_(H_REG, ['Cuándo', 'Qué', 'Quién', 'Dispositivo']), L = h.getLastRow() < 2 ? [] : h.getRange(2, 1, Math.min(h.getLastRow() - 1, 120), 4).getValues();
-  return { ok: true, llaves: (cuenta_(yo).llaves || []).map(function (l) { return { id: l.id, n: l.n, c: l.c }; }), avisos: subs_(yo).length,
+  return { ok: true, llaves: (cuenta_(yo).llaves || []).map(function (l) { return { id: l.id, n: l.n, c: l.c }; }), avisos: subs_(yo).length, paneles: pj_('PANELES', []).map(function (p) { return { id: p.id, n: p.n, c: p.c, q: p.q }; }),
     registro: L.filter(function (f) { return String(f[2]).trim() === n; }).slice(0, 15).map(function (f) { return { m: leidoMin_(f[0]), e: String(f[1]), d: String(f[3]) }; }) };
 }
 function leidoMin_(v) { return v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd HH:mm') : String(v); }
@@ -160,4 +169,4 @@ function cambiarClave_(yo, token, vieja, nueva, codigo) {
   apunta_('Contraseña cambiada', yo, ''); avisarSeg_(yo, 'Contraseña cambiada', 'Se ha cambiado la contraseña de tu cuenta y se han cerrado las demás sesiones.'); return { ok: true, token: sesionNueva_(yo) };
 }
 /** Cierra todas las sesiones y quita Face ID de todos los dispositivos de esta persona. */
-function cerrarTodo_(yo) { con_(function () { var u = cuenta_(yo); u.gen = Utilities.getUuid(); u.llaves = []; pjPon_('U_' + yo, u); }); apunta_('Todas las sesiones cerradas', yo, ''); return { ok: true }; }
+function cerrarTodo_(yo) { con_(function () { pjPon_('PANELES', pj_('PANELES', []).filter(function (p) { return p.q !== yo; })); var u = cuenta_(yo); u.gen = Utilities.getUuid(); u.llaves = []; pjPon_('U_' + yo, u); }); apunta_('Todas las sesiones cerradas', yo, ''); return { ok: true }; }

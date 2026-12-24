@@ -1,5 +1,5 @@
 /* Nido · service worker. Guarda en caché solo la app, toda de la misma versión. Los datos van siempre por la red y no se guardan aquí. */
-const V = 'nido-d6fad6dd14', APP = ['./', 'estilo.css', 'tema.js', 'logica.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
+const V = 'nido-be9e6c6f69', APP = ['./', 'estilo.css', 'vidrio.css', 'tema.js', 'logica.js', 'app.js', 'vidrio.js', 'planner.js', 'cerebro.js', 'rincon.js', 'panel.js', 'arranque.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(APP.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('nido-') && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

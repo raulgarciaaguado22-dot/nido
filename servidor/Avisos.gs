@@ -3,6 +3,7 @@
 var CADA_MIN = 5;
 function mAhora_() { var a = ahora_(); return momento(a.slice(0, 10), a.slice(11)); }
 function minutero() {
+  COLS_ = {}; CASA_ = false;
   var p = P_(), T = p.getProperties(), ahora = mAhora_(), hoy = hoy_(), D = null, datos = function () { return D || (D = todo_()); };
   if (T.COLA && T.COLA !== '[]') enviaCola_();
   // 1. recordatorios
@@ -64,7 +65,7 @@ function resumen_(k, q, D, hoy) {
 
 /* ── Lo que hace el otro ── */
 function novedad_(t, n, antes, yo) {
-  if (n.pv || (antes && antes.pv) || t === 'casa') return null; var N = nombres_(), o = yo === 'a' ? 'b' : 'a', cuando = n.f ? ' · ' + fechaCorta(n.f, hoy_()) + (n.h ? ' ' + n.h : '') : '', v = t === 'eventos' ? 'e:' + n.id + ':' + n.f : 'tareas';
+  if (n.pv || t === 'casa' || t === 'diario') return null; if (t === 'notas') { var com = antes && !antes.pv && n.hilo && n.hilo !== antes.hilo; return n.bor || (!com && antes && !antes.pv) ? null : { t: (com ? '💬 ' : '💡 ') + n.t, b: N0_(yo) + (com ? ' ha comentado' : ' comparte una nota contigo'), v: 'n:' + n.id }; } if (antes && antes.pv) return null; var N = nombres_(), o = yo === 'a' ? 'b' : 'a', cuando = n.f ? ' · ' + fechaCorta(n.f, hoy_()) + (n.h ? ' ' + n.h : '') : '', v = t === 'eventos' ? 'e:' + n.id + ':' + n.f : 'tareas';
   if (t === 'logros') return n.ap && !n.bor && (!antes || !antes.ap) && n.q !== yo ? { t: '👏 ' + N[yo] + ' te aplaude', b: 'Por: ' + n.t, v: 'casa' } : null;
   if (t === 'eventos') {
     if (n.bor) return antes && !antes.bor ? { t: '🗑️ ' + n.t, b: N[yo] + ' lo ha quitado' + cuando, v: 'd:' + n.f } : null;
@@ -77,6 +78,7 @@ function novedad_(t, n, antes, yo) {
   if (t === 'tareas' && !n.bor && !n.ok && n.q !== yo && (!antes || antes.q !== n.q)) return { t: '☑️ ' + n.t, b: (antes && n.alt ? 'Ahora te toca a ti' : 'Te lo ha apuntado ' + N[yo]) + cuando, v: v };
   return null;
 }
+function N0_(q) { return nombres_()[q]; }
 /** Siempre dentro de con_(). */
 function encola_(yo, L) { var o = yo === 'a' ? 'b' : 'a'; if (!prefsDe_(o).otro || !P_().getProperty('U_' + o)) return; pjPon_('COLA', pj_('COLA', []).concat(L.map(function (a) { return { q: o, t: a.t.slice(0, 120), b: a.b.slice(0, 160), v: a.v }; })).slice(-14)); }
 function enviaCola_() {
@@ -88,7 +90,7 @@ function avisarOtro_() { enviaCola_(); return { ok: true }; }
 /* ── Copia de seguridad diaria dentro de la propia hoja (7 días) y vaciado de la papelera ── */
 function copia_(D) {
   con_(function () {
-    var h = hoja_(H_COPIAS, ['Día', 'Parte', 'Datos']), hoy = hoy_(), tope = masDias(hoy, -7), viejas = filas_(h, 3).filter(function (f) { var d = leido_(f[0]); return d > tope && d !== hoy; }), s = JSON.stringify({ eventos: D.eventos, tareas: D.tareas, compra: D.compra, notas: D.notas, casa: D.casa, logros: D.logros, meses: D.meses, turnos: D.turnos }), n = [];
+    var h = hoja_(H_COPIAS, ['Día', 'Parte', 'Datos']), hoy = hoy_(), tope = masDias(hoy, -7), viejas = filas_(h, 3).filter(function (f) { var d = leido_(f[0]); return d > tope && d !== hoy; }), s = JSON.stringify({ eventos: D.eventos, tareas: D.tareas, compra: D.compra, notas: D.notas, obras: D.obras, diario: D.diario, docs: D.docs, casa: D.casa, logros: D.logros, meses: D.meses, turnos: D.turnos }), n = [];
     for (var i = 0; i * 45000 < s.length; i++) n.push([hoy, String(i + 1), s.substr(i * 45000, 45000)]);
     var L = n.concat(viejas), u = h.getLastRow(); pon_(h, 2, L); if (u > L.length + 1) h.getRange(L.length + 2, 1, u - L.length - 1, 3).clearContent();
     // lo hecho hace más de dos meses se queda resumido por meses: primero el resumen, después se borran las filas (si se corta, no se cuenta dos veces)
@@ -100,6 +102,7 @@ function copia_(D) {
       var H = hojaT_(t), k = campos_(t), ib = k.indexOf('bor'), io = k.indexOf('ok'), F = filas_(H, k.length);
       for (var r = F.length - 1; r >= 0; r--) { var b = leido_(F[r][ib]), ok = t === 'compra' ? leido_(F[r][io]) : ''; if ((b && b < lim) || (ok && ok < lim)) H.deleteRow(r + 2); }
     });
+    subeRev_();                                                                          // lo cacheado ya no vale
   });
 }
 
@@ -134,7 +137,7 @@ function empuja_(q, a) {
 /* ── Puesta en marcha ── solo desde el editor */
 function instalar() {
   if (!P_().getProperty('HOJA_ID')) P_().setProperty('HOJA_ID', SpreadsheetApp.create('Nido · datos').getId());
-  Object.keys(T_).forEach(hojaT_); hoja_(H_TURNOS, ['Fecha', 'Persona', 'Turno', 'Apuntado']); hoja_(H_REG, ['Cuándo', 'Qué', 'Quién', 'Dispositivo']); hoja_(H_COPIAS, ['Día', 'Parte', 'Datos']);
+  Object.keys(T_).forEach(hojaT_); hoja_(H_TURNOS, ['Fecha', 'Persona', 'Turno', 'Apuntado']); hoja_(H_REG, ['Cuándo', 'Qué', 'Quién', 'Dispositivo']); hoja_(H_COPIAS, ['Día', 'Parte', 'Datos']); docs_(); hoja_(H_FOTOS, F_CAB_); Object.keys(T_).forEach(campos_);
   var L = libro_(); L.setSpreadsheetTimeZone(TZ); avisoClave_();
   if (!P_().getProperty('PREFS_a')) prefs_('a', '', { correo: P_().getProperty('correo_dueno') || '' });
   ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });

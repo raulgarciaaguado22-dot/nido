@@ -1,6 +1,12 @@
-# Nido · estado (23/12/2026)
+# Nido · estado (24/12/2026)
 
-- Dirección nueva publicada desde `nido-casa/nido` (copia de este repositorio). Servidor: versión 4.
-- `SITIOS` en `servidor/Codigo.gs` acepta la nueva y la antigua para Face ID.
-- La persona `a` ya usa la nueva. **Siguiente paso:** cuando `b` también la use, quitar la antigua de `SITIOS`, usar la nueva en `reto_` y retirar la web antigua.
-- Al publicar: push aquí y después «Sync fork» en `nido-casa/nido`.
+- Versión 3.0: planner, cerebro con asistente, biblioteca, jardín, concentración, estilo de cada uno y panel de casa.
+- Dirección publicada desde `nido-casa/nido` (copia de este repositorio). `SITIOS` en `servidor/Codigo.gs` acepta la nueva y la antigua para Face ID.
+- Al publicar: servidor primero si cambió, push aquí y después «Sync fork» en `nido-casa/nido`.
+- **Pendiente:** cuando `b` también use la dirección nueva, quitar la antigua de `SITIOS`, usar la nueva en `reto_` y retirar la web antigua.
+
+## Cómo está hecha la 3.0
+- Documentos personales (`doc`, `docCambia` en `vidrio.js`): estilo, estante, jardín, panel, menú y dormir, con final `-a`, `-b` o `-ab`. Si dos aparatos cambian lo mismo, el cambio se repite sobre lo último. Las funciones que se pasan a `docCambia` pueden ejecutarse más de una vez: nada al azar dentro.
+- Lo que se arrastra se registra en `ARR`.
+- Panel fijo: clave `p_…` propia, 180 días, solo ve y cambia lo común. Se quita en Ajustes › Seguridad.
+- El asistente contesta en el teléfono. Con Claude conectado (clave en el servidor), solo le llega lo que no sabe contestar.

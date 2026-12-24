@@ -7,7 +7,7 @@ module.exports = function (o) {
   class Reloj extends Date { constructor(...a) { a.length ? super(...a) : super(Date.now() + R.reloj); } static now() { return Date.now() + R.reloj; } }
   const Hoja = n => {
     const F = hojas[n], uf = () => { for (let i = F.length; i; i--) if ((F[i - 1] || []).some(x => x !== '' && x != null)) return i; return 0; };
-    return { getName: () => n, getLastRow: uf, getMaxRows: () => 1000, getDataRange: () => ({ getFormulas: () => [['']] }), setFrozenRows() { }, insertRowBefore: r => F.splice(r - 1, 0, []), deleteRow: r => F.splice(r - 1, 1), deleteRows: (r, k) => F.splice(r - 1, k),
+    return { getName: () => n, getLastRow: uf, getLastColumn: () => Math.max(0, ...F.map(f => { let c = f.length; while (c && (f[c - 1] === '' || f[c - 1] == null)) c--; return c; })), getMaxColumns: () => 30, insertColumnsAfter() { }, getMaxRows: () => 1000, getDataRange: () => ({ getFormulas: () => [['']] }), setFrozenRows() { }, insertRowBefore: r => F.splice(r - 1, 0, []), deleteRow: r => F.splice(r - 1, 1), deleteRows: (r, k) => F.splice(r - 1, k),
       getRange: (r, c, nr = 1, nc = 1) => { const G = { setNumberFormat: () => G, setFontWeight: () => G, setBackground: () => G,
         getValues: () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => { const v = (F[r - 1 + i] || [])[c - 1 + j]; return v === undefined ? '' : v; })),
         setValues: v => { if (v.length !== nr || v.some(f => f.length !== nc)) throw new Error('tamaño'); v.forEach((f, i) => { while (F.length < r + i) F.push([]); f.forEach((x, j) => { if (/^[=+@-]/.test(x)) throw new Error('FÓRMULA en la hoja: ' + x); F[r - 1 + i][c - 1 + j] = x; }); }); return G; },
@@ -25,7 +25,7 @@ module.exports = function (o) {
       computeDigest: (a, x) => S(crypto.createHash('sha256').update(B(x)).digest()), computeHmacSha256Signature: (v, k) => S(crypto.createHmac('sha256', B(k)).update(B(v)).digest()), computeHmacSignature: (a, v, k) => S(crypto.createHmac('sha1', B(k)).update(B(v)).digest()),
       base64Encode: b => B(b).toString('base64'), base64Decode: s => S(Buffer.from(s, 'base64')), newBlob: x => ({ getBytes: () => S(B(x)), getDataAsString: () => B(x).toString('utf8') }) },
     MailApp: { sendEmail: m => R.correos.push(m) }, Session: {}, ContentService: { MimeType: { JSON: 1 }, createTextOutput: t => ({ t, setMimeType() { return this; } }) },
-    UrlFetchApp: { fetch: (u, x) => { R.push.push({ u, x }); return { getResponseCode: () => o.push ? o.push(u) : 201 }; } },
+    UrlFetchApp: { fetch: (u, x) => { if (R.web && R.web(u, x)) { const w = R.web(u, x); return { getResponseCode: () => w.c || 200, getContentText: () => JSON.stringify(w.b) }; } R.push.push({ u, x }); return { getResponseCode: () => o.push ? o.push(u) : 201 }; } },
     ScriptApp: { getProjectTriggers: () => R.activadores.slice(), deleteTrigger: t => R.activadores.splice(R.activadores.indexOf(t), 1), newTrigger: n => { const t = { n }, a = { timeBased: () => a, everyMinutes: () => a, forSpreadsheet: () => a, onEdit: () => a, create: () => R.activadores.push(t) }; return a; } } };
   vm.createContext(ctx);
   const D = path.join(__dirname, '..'); [path.join(D, 'logica.js')].concat(['Codigo', 'Seguridad', 'Avisos', 'Prueba'].map(n => path.join(D, 'servidor', n + '.gs'))).forEach(f => vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: f }));

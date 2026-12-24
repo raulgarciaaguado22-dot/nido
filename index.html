@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.mzstatic.com https://covers.openlibrary.org https://books.google.com; frame-src https://open.spotify.com https://embed.music.apple.com https://www.youtube-nocookie.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>Nido</title>
@@ -16,16 +16,27 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/favicon-32.png">
-<script src="tema.js?v=d6fad6dd14"></script>
-<link rel="stylesheet" href="estilo.css?v=d6fad6dd14">
+<script src="tema.js?v=be9e6c6f69"></script>
+<link rel="stylesheet" href="estilo.css?v=be9e6c6f69">
+<link rel="stylesheet" href="vidrio.css?v=be9e6c6f69">
 </head>
 <body>
 <div class="fondo" aria-hidden="true"></div>
+<div id="papel" aria-hidden="true"></div>
 <div id="app"></div>
+<div id="nav"></div>
+<div id="musica"></div>
 <div id="capa"></div>
+<div id="noche" class="num" aria-hidden="true"></div>
 <div id="tostada" role="status" aria-live="polite"></div>
 <noscript>Nido necesita JavaScript.</noscript>
-<script src="logica.js?v=d6fad6dd14"></script>
-<script src="app.js?v=d6fad6dd14"></script>
+<script src="logica.js?v=be9e6c6f69"></script>
+<script src="app.js?v=be9e6c6f69"></script>
+<script src="vidrio.js?v=be9e6c6f69"></script>
+<script src="planner.js?v=be9e6c6f69"></script>
+<script src="cerebro.js?v=be9e6c6f69"></script>
+<script src="rincon.js?v=be9e6c6f69"></script>
+<script src="panel.js?v=be9e6c6f69"></script>
+<script src="arranque.js?v=be9e6c6f69"></script>
 </body>
 </html>
