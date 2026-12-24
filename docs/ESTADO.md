@@ -1,5 +1,6 @@
 # Nido · estado (24/12/2026)
 
+- Servidor: versión 5 (24/12/2026).
 - Versión 3.0: planner, cerebro con asistente, biblioteca, jardín, concentración, estilo de cada uno y panel de casa.
 - Dirección publicada desde `nido-casa/nido` (copia de este repositorio). `SITIOS` en `servidor/Codigo.gs` acepta la nueva y la antigua para Face ID.
 - Al publicar: servidor primero si cambió, push aquí y después «Sync fork» en `nido-casa/nido`.
